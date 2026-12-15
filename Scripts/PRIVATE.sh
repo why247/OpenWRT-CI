@@ -348,7 +348,7 @@ echo "=============================================="
 
 # HomeProxy + sing-box：仓库内固化版本，不再跟随上游
 #   luci-app-homeproxy = VIKINGYFY/packages 23b2ec21 + homeproxy-rt/patches 01-15（已打好）
-#   sing-box           = 同一提交的 Makefile，版本号在下面改成编译时的最新发布
+#   sing-box           = VIKINGYFY/packages 2026-12-15（1.15.0-beta.1 + 补丁 100/110/120），编译时跟最新发布（补丁打不上则保留）
 # 上游改动不会再让编译失败；要升级时在 sandbox 重新生成这两个 tar.gz。
 # UPDATE_PACKAGE 仍把 VIKINGYFY/packages clone 到 $PKG_DIR/packages（其它包要用），这里覆盖这两个目录。
 HP_VENDOR="$GITHUB_WORKSPACE/Scripts/homeproxy-rt/vendor"
@@ -371,10 +371,29 @@ SB_LATEST=$(curl -fsSL --retry 3 --max-time 30 ${SB_AUTH:+-H "$SB_AUTH"} \
 	| sed -n 's/.*"tag_name": *"v\{0,1\}\([^"]*\)".*/\1/p' | sed -n 1p)
 if echo "$SB_LATEST" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[a-z]+\.[0-9]+)?$'; then
 	SB_PKGVER=$(echo "$SB_LATEST" | sed 's/-\([a-z]*\)\.\([0-9]*\)$/_\1\2/')
-	sed -i "s/^PKG_UPSTREAM_VERSION:=.*/PKG_UPSTREAM_VERSION:=$SB_LATEST/" "$SB_MK"
-	sed -i "s/^PKG_VERSION:=.*/PKG_VERSION:=$SB_PKGVER/" "$SB_MK"
-	sed -i "s/^PKG_HASH:=.*/PKG_HASH:=skip/" "$SB_MK"
-	echo "sing-box -> latest $SB_LATEST"
+	# 新版先试打 vendored 补丁，任何一个打不上就保留 vendored 版本（避免编译中途失败）
+	SB_OK=1
+	SB_TMP=$(mktemp -d)
+	if curl -fsSL --retry 3 --max-time 120 \
+		"https://codeload.github.com/SagerNet/sing-box/tar.gz/v$SB_LATEST" \
+		| tar -xz -C "$SB_TMP" --strip-components=1; then
+		for SB_P in "$PKG_DIR"/packages/sing-box/patches/*.patch; do
+			[ -f "$SB_P" ] || continue
+			patch -d "$SB_TMP" -p1 -s -f --dry-run < "$SB_P" >/dev/null 2>&1 \
+				|| { SB_OK=0; echo "[WARN] $(basename "$SB_P") not for $SB_LATEST"; }
+		done
+	else
+		SB_OK=0
+	fi
+	rm -rf "$SB_TMP"
+	if [ "$SB_OK" = 1 ]; then
+		sed -i "s/^PKG_UPSTREAM_VERSION:=.*/PKG_UPSTREAM_VERSION:=$SB_LATEST/" "$SB_MK"
+		sed -i "s/^PKG_VERSION:=.*/PKG_VERSION:=$SB_PKGVER/" "$SB_MK"
+		sed -i "s/^PKG_HASH:=.*/PKG_HASH:=skip/" "$SB_MK"
+		echo "sing-box -> latest $SB_LATEST"
+	else
+		echo "[WARN] sing-box $SB_LATEST rejected, keeping vendored version"
+	fi
 else
 	echo "[WARN] sing-box latest lookup failed, keeping vendored version"
 fi
