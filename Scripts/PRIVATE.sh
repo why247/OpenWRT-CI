@@ -147,20 +147,20 @@ mkdir -p "$PKG_DIR/base-files/files/etc/uci-defaults"
 cat > "$PKG_DIR/base-files/files/etc/uci-defaults/99z-flowoffload" << 'FOEOF'
 #!/bin/sh
 # NSS builds (AP8220): ECM accelerates, fw4 flowtable must be off.
-# Non-NSS builds (N1 etc.): keep fw4 flow offload on.
+# Non-NSS builds (N1): flow offload off as well.
 if [ -x /etc/init.d/qca-nss-ecm ]; then
 	uci set firewall.@defaults[0].flow_offloading='0' 2>/dev/null
 	uci set firewall.@defaults[0].flow_offloading_hw='0' 2>/dev/null
 else
-	uci set firewall.@defaults[0].flow_offloading='1' 2>/dev/null
-	# N1 (amlogic dwmac) has no hardware flow offload; software only
+	# N1: software offload off too (300M needs no CPU help; fewer stalls, 2026-12-15)
+	uci set firewall.@defaults[0].flow_offloading='0' 2>/dev/null
 	uci set firewall.@defaults[0].flow_offloading_hw='0' 2>/dev/null
 fi
 uci commit firewall 2>/dev/null
 exit 0
 FOEOF
 chmod +x "$PKG_DIR/base-files/files/etc/uci-defaults/99z-flowoffload"
-echo "[3b/6] flow offload script written (off on NSS/ECM, on otherwise)!"
+echo "[3b/6] flow offload script written (off on all builds)!"
 
 #---------------------------------------------------------------
 # [4/6] /etc/config/cpufreq 固定为 performance + 1382400

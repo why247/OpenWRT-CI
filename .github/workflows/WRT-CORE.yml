@@ -230,7 +230,7 @@ jobs:
           openwrt_board: s905d
           kernel_repo: ophub/kernel
           kernel_usage: flippy
-          openwrt_kernel: 6.18.y
+          openwrt_kernel: 6.12.y  # N1: 6.12 LTS (2026-12-15, stmmac 稳定性)
           builder_name: N1-ImmortalWrt
 
       - name: Copy ARMSR img to upload

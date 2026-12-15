@@ -36,8 +36,10 @@ jobs:
       #max-parallel: 3
       matrix:
         CONFIG: [IPQ807X-WIFI-YES]
-        SOURCE: [VIKINGYFY/immortalwrt]
-        BRANCH: [main]
+        # 2026-12-15: VIKINGYFY main (NSS) 10-15 后停更且缺 dnsmasq 安全补丁，
+        # 改用 LiBwrt 25.12-nss（ImmortalWrt 25.12 + NSS，内核 6.12 LTS）
+        SOURCE: [LiBwrt/openwrt-6.x]
+        BRANCH: [25.12-nss]
 
     #调用公用编译核心WRT-CORE.yml
     uses: ./.github/workflows/WRT-CORE.yml

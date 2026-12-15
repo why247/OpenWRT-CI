@@ -69,8 +69,8 @@ uci -q commit luci
 uci -q set luci.main.lang='zh_cn'
 uci -q commit luci
 # Ensure BBR sysctl settings are applied (in case sysctl.conf wasn't picked up)
-# Enable software flow offloading (verified with Nikki TCP redirect + TPROXY, no proxy bypass)
-uci -q set firewall.@defaults[0].flow_offloading='1'
+# Software flow offload OFF: 300M line needs no CPU help; user saw fewer stalls with it off (2026-10-21 trial)
+uci -q set firewall.@defaults[0].flow_offloading='0'
 uci -q commit firewall
 exit 0
 EOF
